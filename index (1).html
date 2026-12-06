@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroScan AI — MRI Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --blue-900:#0a1628;--blue-800:#0d1f3c;--blue-700:#102a50;--blue-600:#1a3a6b;
+  --blue-500:#1e4d8c;--blue-400:#2563b0;--blue-300:#3b82f6;--blue-200:#93c5fd;
+  --blue-100:#dbeafe;--cyan:#06b6d4;--cyan-glow:#22d3ee;--white:#ffffff;
+  --off-white:#f0f6ff;--text-muted:#64748b;--text-light:#94a3b8;
+  --red-hot:#ef4444;--yellow-warn:#f59e0b;--green-ok:#10b981;
+  --card-bg:rgba(255,255,255,0.97);--card-border:rgba(59,130,246,0.15);
+  --shadow:0 4px 32px rgba(14,48,110,0.10);--shadow-lg:0 8px 48px rgba(14,48,110,0.16);
+  --radius:18px;--radius-sm:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:#1e293b;min-height:100vh;overflow-x:hidden;}
+
+/* ====== LANDING ====== */
+#landing-page{
+  min-height:100vh;
+  background:linear-gradient(135deg,#0a1628 0%,#0d2550 40%,#0a3272 70%,#1e4d8c 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+#landing-page::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 30%,rgba(6,182,212,0.13) 0%,transparent 70%),
+             radial-gradient(ellipse 40% 40% at 80% 80%,rgba(59,130,246,0.10) 0%,transparent 60%);
+  pointer-events:none;
+}
+.grid-bg{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(59,130,246,0.07) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(59,130,246,0.07) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;
+}
+.nav{
+  position:fixed;top:0;left:0;right:0;padding:18px 40px;
+  display:flex;align-items:center;justify-content:space-between;z-index:100;
+  background:rgba(10,22,40,0.7);backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(59,130,246,0.15);
+}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;color:var(--white);letter-spacing:-0.02em;}
+.nav-logo .dot{width:10px;height:10px;background:var(--cyan-glow);border-radius:50%;box-shadow:0 0 10px var(--cyan-glow);animation:pulse-dot 2s infinite;}
+.nav-badge{padding:4px 14px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);border-radius:20px;font-size:0.72rem;color:var(--cyan-glow);letter-spacing:0.06em;text-transform:uppercase;font-weight:500;}
+@keyframes pulse-dot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.4);opacity:0.7;}}
+.landing-content{position:relative;z-index:2;text-align:center;max-width:680px;padding:0 24px;margin-top:80px;}
+.landing-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.25);border-radius:30px;font-size:0.78rem;color:var(--cyan-glow);letter-spacing:0.08em;text-transform:uppercase;font-weight:600;margin-bottom:28px;}
+.landing-eyebrow span{width:6px;height:6px;background:var(--cyan-glow);border-radius:50%;animation:pulse-dot 1.5s infinite;}
+.landing-title{font-family:'Syne',sans-serif;font-size:clamp(2.4rem,5vw,3.8rem);font-weight:800;color:var(--white);line-height:1.1;letter-spacing:-0.03em;margin-bottom:10px;}
+.landing-title .highlight{background:linear-gradient(90deg,var(--cyan-glow),var(--blue-300));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.landing-sub{font-size:1.05rem;color:rgba(255,255,255,0.55);line-height:1.7;margin-bottom:36px;font-weight:300;}
+.name-block{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:28px;}
+.name-label{font-size:0.82rem;color:rgba(255,255,255,0.5);letter-spacing:0.05em;text-transform:uppercase;font-weight:500;}
+.name-input-wrap{display:flex;align-items:center;gap:0;width:100%;max-width:460px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(6,182,212,0.35);border-radius:12px;overflow:hidden;transition:border-color 0.2s;}
+.name-input-wrap:focus-within{border-color:var(--cyan-glow);box-shadow:0 0 0 3px rgba(34,211,238,0.12);}
+.name-icon{padding:0 14px;color:rgba(6,182,212,0.6);font-size:1.1rem;}
+#user-name-input{flex:1;background:transparent;border:none;outline:none;color:var(--white);font-family:'DM Sans',sans-serif;font-size:1rem;padding:13px 14px 13px 0;}
+#user-name-input::placeholder{color:rgba(255,255,255,0.25);}
+.upload-card{background:rgba(255,255,255,0.04);border:2px dashed rgba(59,130,246,0.4);border-radius:var(--radius);padding:52px 40px;cursor:pointer;transition:all 0.3s ease;position:relative;overflow:hidden;margin-bottom:20px;}
+.upload-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(6,182,212,0.06) 0%,transparent 70%);opacity:0;transition:opacity 0.3s;}
+.upload-card:hover,.upload-card.drag-over{border-color:var(--cyan-glow);background:rgba(6,182,212,0.08);transform:translateY(-2px);}
+.upload-card:hover::before,.upload-card.drag-over::before{opacity:1;}
+.upload-icon{width:72px;height:72px;margin:0 auto 20px;background:linear-gradient(135deg,rgba(6,182,212,0.2),rgba(59,130,246,0.2));border:1px solid rgba(6,182,212,0.3);border-radius:20px;display:flex;align-items:center;justify-content:center;}
+.upload-icon svg{width:36px;height:36px;color:var(--cyan-glow);}
+.upload-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white);margin-bottom:8px;}
+.upload-sub{font-size:0.85rem;color:rgba(255,255,255,0.4);}
+.upload-formats{display:flex;justify-content:center;gap:8px;margin-top:16px;}
+.format-tag{padding:3px 12px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.25);border-radius:20px;font-size:0.72rem;color:var(--blue-200);font-weight:500;}
+#file-input{display:none;}
+.upload-btn{width:100%;padding:16px 32px;background:linear-gradient(135deg,var(--cyan) 0%,var(--blue-400) 100%);border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--white);cursor:pointer;transition:all 0.25s ease;letter-spacing:0.02em;box-shadow:0 4px 20px rgba(6,182,212,0.35);}
+.upload-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px rgba(6,182,212,0.45);}
+.upload-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.disclaimer-landing{margin-top:32px;font-size:0.78rem;color:rgba(255,255,255,0.3);line-height:1.6;max-width:500px;}
+
+/* ====== RESULTS ====== */
+#results-page{display:none;min-height:100vh;background:var(--off-white);}
+.results-nav{background:var(--white);border-bottom:1px solid var(--card-border);padding:16px 40px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(14,48,110,0.06);}
+.results-nav-logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:var(--blue-600);}
+.results-nav-actions{display:flex;gap:12px;align-items:center;}
+.btn-ghost{padding:8px 20px;border:1.5px solid var(--card-border);background:transparent;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:0.88rem;color:var(--text-muted);cursor:pointer;transition:all 0.2s;font-weight:500;}
+.btn-ghost:hover{border-color:var(--blue-300);color:var(--blue-400);}
+.btn-clinical{padding:9px 22px;background:linear-gradient(135deg,#0a1628 0%,var(--blue-600) 100%);border:1.5px solid rgba(6,182,212,0.5);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;color:var(--cyan-glow);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:7px;box-shadow:0 2px 12px rgba(6,182,212,0.15);}
+.btn-clinical:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(6,182,212,0.35);border-color:var(--cyan-glow);background:linear-gradient(135deg,#0d1f3c 0%,var(--blue-500) 100%);}
+.btn-primary{padding:9px 22px;background:linear-gradient(135deg,var(--cyan) 0%,var(--blue-400) 100%);border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;color:var(--white);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:7px;box-shadow:0 2px 12px rgba(6,182,212,0.3);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(6,182,212,0.4);}
+
+/* ====== PATIENT RESULTS LAYOUT ====== */
+.results-body{max-width:860px;margin:0 auto;padding:36px 24px 80px;}
+.results-header{display:flex;align-items:center;gap:14px;margin-bottom:32px;}
+.mri-thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:2px solid var(--card-border);box-shadow:var(--shadow);}
+.results-header-text h2{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:#1e293b;}
+.results-header-text p{font-size:0.82rem;color:var(--text-muted);margin-top:2px;}
+.timestamp{margin-left:auto;font-size:0.78rem;color:var(--text-light);text-align:right;}
+
+/* ── HERO DIAGNOSIS ── */
+.hero-card{
+  background:linear-gradient(135deg,#0d1f3c 0%,#0a2d5c 60%,#0f3870 100%);
+  border:1px solid rgba(6,182,212,0.2);border-radius:var(--radius);padding:36px 40px;
+  position:relative;overflow:hidden;margin-bottom:20px;
+}
+.hero-card::before{content:'';position:absolute;top:-60px;right:-60px;width:280px;height:280px;background:radial-gradient(circle,rgba(6,182,212,0.12) 0%,transparent 70%);pointer-events:none;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:4px 14px;background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.25);border-radius:20px;font-size:0.72rem;color:var(--cyan-glow);letter-spacing:0.08em;text-transform:uppercase;font-weight:600;margin-bottom:20px;}
+.hero-diagnosis-name{font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,3.2rem);font-weight:800;color:var(--white);line-height:1.1;letter-spacing:-0.03em;margin-bottom:14px;}
+.hero-confidence{display:inline-flex;align-items:center;gap:10px;margin-bottom:24px;}
+.confidence-pill{padding:5px 18px;background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.3);border-radius:20px;font-size:0.92rem;font-weight:700;color:#34d399;font-family:'Syne',sans-serif;}
+.hero-alert{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);border-radius:10px;}
+.alert-icon{font-size:1.1rem;flex-shrink:0;margin-top:2px;}
+.alert-text-block{flex:1;}
+.alert-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:rgba(255,255,255,0.85);margin-bottom:3px;}
+.alert-desc{font-size:0.83rem;color:rgba(255,255,255,0.45);line-height:1.5;}
+
+/* ── PLAIN LANGUAGE EXPLANATION ── */
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow);}
+.card-label{font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--text-light);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.card-label-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);}
+.explanation-text{font-size:1.05rem;line-height:1.85;color:#334155;margin-bottom:20px;}
+.explanation-footer{padding:12px 16px;background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.12);border-radius:8px;font-size:0.8rem;color:#64748b;line-height:1.6;}
+
+/* ── BRAIN SCAN VISUAL ── */
+.scan-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.scan-header{padding:20px 28px 0;}
+.scan-images{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px 28px 24px;}
+.scan-img-wrap{border-radius:10px;overflow:hidden;border:1px solid var(--card-border);background:#f8faff;}
+.scan-img-wrap img{width:100%;display:block;aspect-ratio:1;object-fit:cover;}
+.scan-img-label{font-size:0.7rem;color:var(--text-muted);text-align:center;padding:8px 0 10px;text-transform:uppercase;letter-spacing:0.06em;font-weight:600;}
+
+/* ── WHAT HAPPENS NEXT ── */
+.next-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.next-item{display:flex;align-items:flex-start;gap:14px;padding:18px 20px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;box-shadow:var(--shadow);}
+.next-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.2rem;}
+.next-icon.urgent{background:rgba(239,68,68,0.1);}
+.next-icon.consult{background:rgba(6,182,212,0.1);}
+.next-icon.lifestyle{background:rgba(16,185,129,0.1);}
+.next-icon.followup{background:rgba(245,158,11,0.1);}
+.next-title{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:700;color:#1e293b;margin-bottom:4px;}
+.next-desc{font-size:0.82rem;color:var(--text-muted);line-height:1.55;}
+
+/* grid stacking */
+.section{margin-bottom:20px;}
+
+/* ── LOADING ── */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(10,22,40,0.92);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:24px;backdrop-filter:blur(8px);}
+.loading-overlay.active{display:flex;}
+.loading-spinner{width:64px;height:64px;border:3px solid rgba(6,182,212,0.2);border-top-color:var(--cyan-glow);border-radius:50%;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:'Syne',sans-serif;font-size:1.1rem;color:white;font-weight:600;}
+.loading-sub{font-size:0.85rem;color:rgba(255,255,255,0.4);margin-top:-16px;}
+.loading-steps{display:flex;flex-direction:column;gap:8px;align-items:center;}
+.step{font-size:0.8rem;color:rgba(255,255,255,0.3);display:flex;align-items:center;gap:8px;transition:color 0.4s;}
+.step.active{color:var(--cyan-glow);}.step.done{color:rgba(16,185,129,0.8);}
+.step-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+@media(max-width:640px){
+  .scan-images{grid-template-columns:1fr;}
+  .next-grid{grid-template-columns:1fr;}
+  .results-body{padding:20px 16px 60px;}
+  .hero-card{padding:24px 20px;}
+  .card{padding:20px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Analyzing MRI Scan</div>
+  <div class="loading-sub">AI-powered diagnostic processing</div>
+  <div class="loading-steps">
+    <div class="step active" id="step1"><span class="step-dot"></span> Preprocessing image</div>
+    <div class="step" id="step2"><span class="step-dot"></span> Running EfficientNet-B0 + CBAM</div>
+    <div class="step" id="step3"><span class="step-dot"></span> Computing Grad-CAM heatmap</div>
+    <div class="step" id="step4"><span class="step-dot"></span> Generating diagnosis report</div>
+  </div>
+</div>
+
+<!-- ===== LANDING ===== -->
+<div id="landing-page">
+  <div class="grid-bg"></div>
+  <nav class="nav">
+    <div class="nav-logo"><span class="dot"></span> NeuroScan AI</div>
+    <div class="nav-badge">For Patients</div>
+  </nav>
+
+  <div class="landing-content">
+    <div class="landing-eyebrow"><span></span> Alzheimer's MRI Analysis</div>
+    <h1 class="landing-title">Hey, how can I<br/><span class="highlight">help you?</span></h1>
+    <p class="landing-sub">Upload your brain MRI scan and receive a clear, easy-to-understand report about your cognitive health — no medical degree required.</p>
+
+    <div class="name-block">
+      <span class="name-label">First, tell us your name</span>
+      <div class="name-input-wrap">
+        <span class="name-icon">👤</span>
+        <input type="text" id="user-name-input" placeholder="Enter your name to personalize your report…" autocomplete="off"/>
+      </div>
+    </div>
+
+    <div class="upload-card" id="drop-zone">
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg,.dcm"/>
+      <div class="upload-icon">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      </div>
+      <div class="upload-title" id="upload-title">Drag &amp; Drop MRI Scan Here</div>
+      <div class="upload-sub" id="upload-sub">or click to browse your files</div>
+      <div class="upload-formats">
+        <span class="format-tag">JPG</span><span class="format-tag">PNG</span><span class="format-tag">DICOM</span>
+      </div>
+    </div>
+
+    <button class="upload-btn" id="upload-btn" disabled>Upload &amp; Analyze MRI</button>
+
+    <div class="disclaimer-landing">
+      ⚠️ This tool is for educational purposes only and is not a substitute for professional medical advice. Always consult a qualified neurologist.
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULTS ===== -->
+<div id="results-page">
+  <nav class="results-nav">
+    <div class="results-nav-logo">
+      <span style="width:9px;height:9px;background:var(--cyan);border-radius:50%;box-shadow:0 0 7px var(--cyan);display:inline-block;"></span>
+      NeuroScan AI
+    </div>
+    <div class="results-nav-actions">
+      <button class="btn-ghost" onclick="goBack()">← New Analysis</button>
+      <button class="btn-clinical" id="clinical-btn" onclick="openClinicalView()" style="display:none;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        Advanced Clinical Analysis
+      </button>
+      <button class="btn-primary" onclick="downloadReport()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Download Report
+      </button>
+    </div>
+  </nav>
+
+  <div class="results-body">
+
+    <div class="results-header">
+      <img class="mri-thumb" id="mri-preview" src="" alt="MRI"/>
+      <div class="results-header-text">
+        <h2 id="report-title">MRI Diagnostic Report</h2>
+        <p id="filename-display">brain_mri.jpg</p>
+      </div>
+      <div class="timestamp" id="timestamp"></div>
+    </div>
+
+    <!-- ① HERO: What is my condition? -->
+    <div class="section">
+      <div class="hero-card">
+        <div class="hero-eyebrow">✦ Your Diagnosis</div>
+        <div class="hero-diagnosis-name" id="diag-name">Very Mild AD</div>
+        <div class="hero-confidence">
+          <span class="confidence-pill" id="diag-confidence">99.7% Confidence</span>
+        </div>
+        <div class="hero-alert" id="hero-alert">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text-block">
+            <div class="alert-title" id="alert-title">What this means for you</div>
+            <div class="alert-desc" id="diag-stage-msg">Early-stage cognitive decline detected. Specialist consultation advised.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② PLAIN LANGUAGE EXPLANATION -->
+    <div class="section">
+      <div class="card">
+        <div class="card-label"><span class="card-label-dot"></span> In Plain Language</div>
+        <div class="explanation-text" id="explanation-text">Loading explanation…</div>
+        <div class="explanation-footer">⚠️ For educational purposes only. Not a substitute for professional medical advice. Always consult a qualified neurologist.</div>
+      </div>
+    </div>
+
+    <!-- ③ YOUR BRAIN SCAN -->
+    <div class="section">
+      <div class="scan-card">
+        <div class="scan-header">
+          <div class="card-label"><span class="card-label-dot"></span> Your Brain Scan</div>
+        </div>
+        <div class="scan-images">
+          <div class="scan-img-wrap">
+            <img id="original-img" src="" alt="Original MRI"/>
+            <div class="scan-img-label">Your MRI Scan</div>
+          </div>
+          <div class="scan-img-wrap">
+            <img id="gradcam-img" src="" alt="Highlighted Regions"/>
+            <div class="scan-img-label">Highlighted Areas of Interest</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑤ ADVANCED CLINICAL CTA -->
+    <div class="section" id="clinical-cta-section" style="display:none;">
+      <div style="background:linear-gradient(135deg,#060f20 0%,#0a1e3c 50%,#071628 100%);border:1px solid rgba(6,182,212,0.3);border-radius:var(--radius);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(6,182,212,0.08) 0%,transparent 70%);pointer-events:none;"></div>
+        <div style="position:absolute;bottom:-30px;left:20px;width:140px;height:140px;background:radial-gradient(circle,rgba(59,130,246,0.06) 0%,transparent 70%);pointer-events:none;"></div>
+        <div style="position:relative;z-index:1;">
+          <div style="display:inline-flex;align-items:center;gap:6px;padding:3px 12px;background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.25);border-radius:20px;font-size:0.7rem;color:var(--cyan-glow);letter-spacing:0.08em;text-transform:uppercase;font-weight:600;margin-bottom:12px;">⚕ Clinical Workstation</div>
+          <h3 style="font-family:'Syne',sans-serif;font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:8px;letter-spacing:-0.02em;">Want the full clinical picture?</h3>
+          <p style="font-size:0.88rem;color:rgba(255,255,255,0.45);line-height:1.65;max-width:420px;">Access the advanced clinical workstation with interactive 3D brain mapping, region-wise Grad-CAM activation, model explainability panels, and full confidence reliability analysis.</p>
+        </div>
+        <button onclick="openClinicalView()" style="flex-shrink:0;padding:14px 28px;background:linear-gradient(135deg,rgba(6,182,212,0.15) 0%,rgba(30,77,140,0.4) 100%);border:1.5px solid rgba(6,182,212,0.55);border-radius:12px;font-family:'Syne',sans-serif;font-size:0.92rem;font-weight:700;color:var(--cyan-glow);cursor:pointer;transition:all 0.25s;display:flex;align-items:center;gap:9px;white-space:nowrap;letter-spacing:0.01em;box-shadow:0 4px 20px rgba(6,182,212,0.12);" onmouseover="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.25) 0%,rgba(30,77,140,0.6) 100%)';this.style.boxShadow='0 6px 30px rgba(6,182,212,0.3)';this.style.transform='translateY(-2px)';" onmouseout="this.style.background='linear-gradient(135deg,rgba(6,182,212,0.15) 0%,rgba(30,77,140,0.4) 100%)';this.style.boxShadow='0 4px 20px rgba(6,182,212,0.12)';this.style.transform='translateY(0)';">
+          <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          Advanced Clinical Analysis
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ⑥ WHAT TO DO NEXT -->
+    <div class="section">
+      <div class="card">
+        <div class="card-label"><span class="card-label-dot"></span> What Should I Do Next?</div>
+        <div class="next-grid" id="next-steps-grid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ========= STATE =========
+let currentFile = null;
+let currentResult = null;
+let userName = '';
+
+const CLASS_ORDER = ["Non_Demented","Very_Mild_Demented","Mild_Demented","Moderate_Demented"];
+const DISPLAY_NAMES = {Non_Demented:"Non-Demented",Very_Mild_Demented:"Very Mild AD",Mild_Demented:"Mild AD",Moderate_Demented:"Moderate AD"};
+const STAGE_KEY_MAP = {Non_Demented:"non",Very_Mild_Demented:"vmild",Mild_Demented:"mild",Moderate_Demented:"moderate"};
+
+// Patient-friendly next steps
+const NEXT_STEPS = {
+  non: [
+    { icon:'🧘', cls:'lifestyle', title:'Keep Up Healthy Habits', desc:'Stay physically active, eat well, sleep 7–8 hours, and keep your mind engaged with new activities.' },
+    { icon:'📅', cls:'followup',  title:'Routine Check-Up in 2–3 Years', desc:'No immediate action needed. Schedule a follow-up MRI in 24–36 months as a baseline comparison.' }
+  ],
+  vmild: [
+    { icon:'🏥', cls:'urgent',    title:'See a Specialist Soon', desc:'Book an appointment with a neurologist or memory clinic. Early action makes a big difference.' },
+    { icon:'🧪', cls:'consult',   title:'Cognitive Assessment Test', desc:'Your doctor may suggest a short memory and thinking test (MMSE or MoCA) to understand your baseline.' },
+    { icon:'🥗', cls:'lifestyle', title:'Lifestyle Changes Help', desc:'A Mediterranean-style diet, regular exercise, good sleep, and stress reduction all support brain health.' },
+    { icon:'📅', cls:'followup',  title:'Follow-Up MRI in 12 Months', desc:'A repeat scan in a year helps track any changes over time.' }
+  ],
+  mild: [
+    { icon:'🚨', cls:'urgent',    title:'See a Doctor This Week', desc:'Please book an urgent neurology appointment. Medications may be available to help manage symptoms.' },
+    { icon:'🧪', cls:'consult',   title:'Full Cognitive Evaluation', desc:'A comprehensive assessment will help understand the extent of changes and guide your care plan.' },
+    { icon:'👥', cls:'lifestyle', title:'Support for You & Family', desc:'Talk to your care team about support services and resources for you and your loved ones.' },
+    { icon:'📅', cls:'followup',  title:'Follow-Up MRI in 6 Months', desc:'Closer monitoring will track progression and guide any medication adjustments.' }
+  ],
+  moderate: [
+    { icon:'🚨', cls:'urgent',    title:'Seek Medical Care Now', desc:'Please see a neurologist as soon as possible. Specialist care can significantly improve quality of life.' },
+    { icon:'🏠', cls:'urgent',    title:'Care Planning', desc:'Discuss care options with your family and doctor — additional support at home or in a care facility may be needed.' },
+    { icon:'🧪', cls:'consult',   title:'Specialist Evaluation', desc:'A neuropsychiatric evaluation will help manage behavioral symptoms and tailor your treatment plan.' },
+    { icon:'📅', cls:'followup',  title:'Every 6-Month Check-Ins', desc:'Regular monitoring every 6 months helps your care team adjust your plan as needed.' }
+  ]
+};
+
+// ========= NAME INPUT =========
+const nameInput = document.getElementById('user-name-input');
+nameInput.addEventListener('input', () => {
+  userName = nameInput.value.trim();
+  const titleEl = document.querySelector('.landing-title');
+  if (userName) {
+    titleEl.innerHTML = `Hey <span class="highlight">${userName}</span>,<br/>how can I help you?`;
+  } else {
+    titleEl.innerHTML = `Hey, how can I<br/><span class="highlight">help you?</span>`;
+  }
+});
+
+// ========= FILE HANDLERS =========
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const uploadBtn = document.getElementById('upload-btn');
+
+let _pickerOpen = false;
+dropZone.addEventListener('click', (e) => {
+  if (e.target === fileInput) return; // don't re-trigger if clicking the input itself
+  if (_pickerOpen) return;
+  _pickerOpen = true;
+  fileInput.value = '';        // reset so same file can be re-selected
+  fileInput.click();
+  setTimeout(() => { _pickerOpen = false; }, 500);
+});
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+uploadBtn.addEventListener('click', startAnalysis);
+
+function handleFile(file) {
+  currentFile = file;
+  uploadBtn.disabled = false;
+  document.getElementById('upload-title').textContent = file.name;
+  document.getElementById('upload-sub').textContent = (file.size/1024/1024).toFixed(2) + ' MB — Ready to analyze';
+  // Show immediate preview in drop zone and pre-load result images
+  const previewReader = new FileReader();
+  previewReader.onload = e => {
+    document.getElementById('mri-preview').src = e.target.result;
+    document.getElementById('original-img').src = e.target.result;
+    // Show a small thumbnail inside the drop zone
+    let thumb = document.getElementById('drop-zone-thumb');
+    if (!thumb) {
+      thumb = document.createElement('img');
+      thumb.id = 'drop-zone-thumb';
+      thumb.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:10px;margin:10px auto 0;display:block;border:2px solid rgba(6,182,212,0.5);';
+      document.getElementById('drop-zone').appendChild(thumb);
+    }
+    thumb.src = e.target.result;
+  };
+  previewReader.readAsDataURL(file);
+}
+
+function startAnalysis() {
+  if (!currentFile) return;
+  if (!userName) {
+    nameInput.focus();
+    nameInput.parentElement.style.borderColor = 'var(--cyan-glow)';
+    setTimeout(() => nameInput.parentElement.style.borderColor = '', 1500);
+    alert('Please enter your name before analyzing.');
+    return;
+  }
+  showLoading(true);
+  animateLoadingSteps();
+  sendToBackend(currentFile, userName);
+}
+
+function animateLoadingSteps() {
+  const steps = ['step1','step2','step3','step4'];
+  steps.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'step';
+    setTimeout(() => {
+      steps.slice(0,i).forEach(s => document.getElementById(s).className='step done');
+      el.className = 'step active';
+    }, i * 800);
+  });
+}
+
+async function sendToBackend(file, name) {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('user_name', name);
+    const resp = await fetch('/predict', { method: 'POST', body: formData });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || `Server error ${resp.status}`);
+    }
+    const result = await resp.json();
+    if (result.error) throw new Error(result.error);
+    currentResult = result;
+    showLoading(false);
+    showResults(result);
+  } catch (err) {
+    showLoading(false);
+    console.error('Inference failed:', err);
+    alert('⚠️ Analysis failed: ' + err.message + '\n\nPlease ensure the server is running and best_model.pth is present.');
+  }
+}
+
+function showResults(data) {
+  document.getElementById('landing-page').style.display = 'none';
+  document.getElementById('results-page').style.display = 'block';
+  window.scrollTo(0,0);
+
+  const now = new Date();
+  const uname = data.user_name || userName || 'User';
+
+  document.getElementById('report-title').textContent = `${uname}'s MRI Report`;
+  document.getElementById('timestamp').innerHTML = `Analysis Date<br/>${now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}<br/>${now.toLocaleTimeString()}`;
+  if (currentFile)
+    document.getElementById('filename-display').textContent = `${currentFile.name} — ${(currentFile.size/1024/1024).toFixed(2)} MB`;
+
+  // Show clinical analysis button and CTA
+  document.getElementById('clinical-btn').style.display = 'flex';
+  document.getElementById('clinical-cta-section').style.display = 'block';
+
+  // Diagnosis hero
+  document.getElementById('diag-name').textContent = data.display_name || DISPLAY_NAMES[data.prediction] || data.prediction;
+  document.getElementById('diag-confidence').textContent = (data.confidence*100).toFixed(1)+'% Confident';
+  document.getElementById('diag-stage-msg').textContent = data.stage_msg || '';
+
+  // Stage-based alert colour
+  const heroAlert = document.getElementById('hero-alert');
+  heroAlert.style.background = data.stage_key === 'non' ? 'rgba(16,185,129,0.1)' : data.stage_key === 'moderate' ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)';
+  heroAlert.style.borderColor = data.stage_key === 'non' ? 'rgba(16,185,129,0.25)' : data.stage_key === 'moderate' ? 'rgba(239,68,68,0.25)' : 'rgba(245,158,11,0.25)';
+  document.getElementById('alert-title').textContent = data.stage_key === 'non' ? 'Your scan looks healthy' : 'What this means for you';
+
+  // Plain language explanation
+  document.getElementById('explanation-text').textContent = data.explanation;
+
+  // Images
+  // Images — always prefer data URLs if already pre-loaded, else use b64 from backend
+  const origEl   = document.getElementById('original-img');
+  const gradcamEl = document.getElementById('gradcam-img');
+
+  if (data._original_data_url) {
+    origEl.src = data._original_data_url;
+    document.getElementById('mri-preview').src = data._original_data_url;
+  } else if (data.original_b64) {
+    const origSrc = 'data:image/png;base64,' + data.original_b64;
+    origEl.src = origSrc;
+    document.getElementById('mri-preview').src = origSrc;
+  }
+
+  if (data._gradcam_data_url) {
+    gradcamEl.src = data._gradcam_data_url;
+  } else if (data.gradcam_b64) {
+    gradcamEl.src = 'data:image/png;base64,' + data.gradcam_b64;
+  }
+
+  // Next steps
+  const stepsGrid = document.getElementById('next-steps-grid');
+  stepsGrid.innerHTML = '';
+  const steps = NEXT_STEPS[data.stage_key] || NEXT_STEPS.vmild;
+  steps.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'next-item';
+    div.innerHTML = `<div class="next-icon ${s.cls}">${s.icon}</div><div><div class="next-title">${s.title}</div><div class="next-desc">${s.desc}</div></div>`;
+    stepsGrid.appendChild(div);
+  });
+}
+
+function openClinicalView() {
+  if (!currentResult) return;
+  // Store result data in localStorage for clinical UI to pick up
+  const payload = Object.assign({}, currentResult);
+  // Embed MRI images if available
+  const origSrc = document.getElementById('original-img').src;
+  const gcSrc   = document.getElementById('gradcam-img').src;
+  if (origSrc && origSrc.startsWith('data:')) payload._original_data_url = origSrc;
+  if (gcSrc   && gcSrc.startsWith('data:'))   payload._gradcam_data_url  = gcSrc;
+  try {
+    localStorage.setItem('neuroscan_clinical_data', JSON.stringify(payload));
+    localStorage.setItem('neuroscan_clinical_ts', Date.now().toString());
+  } catch(e) {
+    console.warn('localStorage write failed (data too large for images), stripping images', e);
+    const slim = Object.assign({}, currentResult);
+    delete slim.gradcam_b64; delete slim.original_b64;
+    slim._original_data_url = origSrc && origSrc.startsWith('data:') ? origSrc : null;
+    slim._gradcam_data_url  = gcSrc   && gcSrc.startsWith('data:')   ? gcSrc   : null;
+    try { localStorage.setItem('neuroscan_clinical_data', JSON.stringify(slim)); } catch(e2) {}
+  }
+  window.location.href = 'neuroscan_clinical_ui.html';
+}
+
+function goBack() {
+  document.getElementById('results-page').style.display = 'none';
+  document.getElementById('landing-page').style.display = 'flex';
+  currentFile = null;
+  uploadBtn.disabled = true;
+  document.getElementById('upload-title').textContent = 'Drag & Drop MRI Scan Here';
+  document.getElementById('upload-sub').textContent = 'or click to browse your files';
+  fileInput.value = '';
+  // Clear stored clinical data so next analysis starts fresh
+  localStorage.removeItem('neuroscan_clinical_data');
+  localStorage.removeItem('neuroscan_clinical_ts');
+}
+
+function showLoading(show) {
+  document.getElementById('loading').classList.toggle('active', show);
+}
+
+function downloadReport() {
+  if (!currentResult) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const data = currentResult;
+  const now = new Date();
+  const uname = data.user_name || userName || 'Patient';
+
+  doc.setFillColor(10,26,60);
+  doc.rect(0,0,210,44,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(20); doc.setFont('helvetica','bold');
+  doc.text('NeuroScan AI — Your MRI Report',105,18,{align:'center'});
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text('AI-powered Alzheimer\'s MRI Analysis',105,27,{align:'center'});
+  doc.setFontSize(9);
+  doc.text(`Patient: ${uname}     Generated: ${now.toLocaleString()}`,105,35,{align:'center'});
+
+  let y = 54;
+  doc.setFillColor(13,31,60);
+  doc.roundedRect(15,y,180,28,3,3,'F');
+  doc.setTextColor(6,182,212); doc.setFontSize(8); doc.setFont('helvetica','bold');
+  doc.text('YOUR DIAGNOSIS', 20, y+8);
+  doc.setTextColor(255,255,255); doc.setFontSize(18);
+  doc.text(DISPLAY_NAMES[data.prediction], 20, y+20);
+  doc.setFontSize(10); doc.setTextColor(52,211,153);
+  doc.text(`${(data.confidence*100).toFixed(1)}% Confidence`, 120, y+20);
+  y += 38;
+
+  doc.setTextColor(30,41,59); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('What This Means', 15, y); y += 7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  const expLines = doc.splitTextToSize(data.explanation, 175);
+  doc.text(expLines, 20, y); y += expLines.length*5 + 10;
+
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('What To Do Next', 15, y); y += 7;
+  const steps = NEXT_STEPS[data.stage_key] || NEXT_STEPS.vmild;
+  steps.forEach(s => {
+    doc.setFont('helvetica','bold'); doc.setFontSize(9);
+    doc.text(`${s.icon} ${s.title}`, 20, y); y += 5;
+    doc.setFont('helvetica','normal');
+    const dl = doc.splitTextToSize(s.desc, 165);
+    doc.text(dl, 25, y); y += dl.length*5 + 4;
+  });
+
+  y += 4;
+  doc.setFillColor(255,240,240);
+  doc.roundedRect(15,y,180,16,2,2,'F');
+  doc.setTextColor(100,116,139); doc.setFontSize(8); doc.setFont('helvetica','italic');
+  doc.text(doc.splitTextToSize('DISCLAIMER: For educational purposes only. Not a substitute for professional medical advice. Always consult a qualified neurologist.',170), 20, y+5);
+
+  doc.save(`NeuroScan_${uname}_${data.prediction}_${now.toISOString().slice(0,10)}.pdf`);
+}
+
+// Check for query param to show results page (coming back from clinical UI)
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('showResults') === '1') {
+    const raw = localStorage.getItem('neuroscan_clinical_data');
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        // Hide landing page, show results page
+        document.getElementById('landing-page').style.display = 'none';
+        document.getElementById('results-page').style.display = 'block';
+        // Populate with stored data
+        showResults(data);
+        currentResult = data; // keep in sync for other functions (e.g., downloadReport)
+      } catch(e) {
+        console.warn('Failed to parse stored clinical data', e);
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>

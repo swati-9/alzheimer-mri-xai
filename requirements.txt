@@ -1,0 +1,9 @@
+flask==3.0.3
+Pillow==10.3.0
+numpy==1.26.4
+matplotlib==3.9.0
+gunicorn==22.0.0
+
+# Real model inference (EfficientNet-B0 + CBAM)
+torch==2.3.0
+torchvision==0.18.0

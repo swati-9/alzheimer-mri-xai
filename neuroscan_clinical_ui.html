@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroScan AI — Clinical Workstation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg-primary:    #050A0E;
+  --bg-secondary:  #070D13;
+  --bg-panel:      #091218;
+  --bg-card:       #0C1820;
+  --bg-elevated:   #0F2030;
+  --border:        #182E42;
+  --border-light:  #1E3A52;
+  --accent-cyan:   #00D4FF;
+  --accent-teal:   #00A8B5;
+  --accent-green:  #00E5A0;
+  --accent-amber:  #FFB800;
+  --accent-red:    #FF4060;
+  --accent-purple: #A78BFA;
+  --text-primary:  #E8F4F8;
+  --text-secondary:#7FB3CC;
+  --text-muted:    #4A7A95;
+  --text-dim:      #2A5570;
+  --font-ui:       'IBM Plex Sans', sans-serif;
+  --font-mono:     'IBM Plex Mono', monospace;
+  --font-data:     'Space Mono', monospace;
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; background:var(--bg-primary); color:var(--text-primary); font-family:var(--font-ui); overflow:hidden; }
+
+/* ── HEADER ── */
+header {
+  height:52px; background:var(--bg-secondary); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; padding:0 20px; flex-shrink:0; z-index:50;
+}
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-mark { width:30px; height:30px; background:linear-gradient(135deg,var(--accent-cyan),var(--accent-teal)); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+.logo-name { font-family:var(--font-data); font-size:13px; font-weight:700; letter-spacing:2.5px; color:var(--accent-cyan); }
+.logo-sub  { font-family:var(--font-mono); font-size:9px; color:var(--text-muted); letter-spacing:1px; }
+.hd { width:1px; height:26px; background:var(--border); margin:0 14px; }
+.sys-status { display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:var(--text-muted); }
+.dot-live { width:6px; height:6px; border-radius:50%; background:var(--accent-green); box-shadow:0 0 7px var(--accent-green); animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.hdr-right { display:flex; align-items:center; gap:12px; }
+.res-tag { background:rgba(255,184,0,.08); border:1px solid rgba(255,184,0,.25); color:var(--accent-amber); font-family:var(--font-mono); font-size:9px; padding:3px 8px; border-radius:3px; letter-spacing:1px; }
+.hdr-session { font-family:var(--font-mono); font-size:9px; color:var(--text-muted); text-align:right; line-height:1.7; }
+
+/* ── ROOT LAYOUT: left | center | right ── */
+.root { display:grid; grid-template-columns:300px 1fr 330px; height:calc(100vh - 52px); overflow:hidden; }
+
+/* ── PANELS ── */
+.panel { background:var(--bg-panel); border-right:1px solid var(--border); overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; }
+.panel.right { border-right:none; border-left:1px solid var(--border); }
+.psec { padding:14px 16px; border-bottom:1px solid var(--border); }
+.psec:last-child { border-bottom:none; }
+.slabel { font-family:var(--font-mono); font-size:9px; letter-spacing:2px; color:var(--text-muted); text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.slabel::after { content:''; flex:1; height:1px; background:var(--border); }
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border-light); border-radius:2px; }
+
+
+
+/* ── REGION LIST ── */
+.region-list { display:flex; flex-direction:column; gap:6px; }
+.reg { background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:10px 13px; cursor:pointer; transition:all .18s; position:relative; overflow:hidden; }
+.reg::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--rc,var(--accent-cyan)); border-radius:6px 0 0 6px; }
+.reg:hover,.reg.active { border-color:var(--rc,var(--accent-cyan)); background:var(--bg-elevated); }
+.reg.active { box-shadow:0 0 14px rgba(0,212,255,.08); }
+.reg-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.reg-name { font-size:11px; font-weight:600; }
+.reg-pct { font-family:var(--font-data); font-size:12px; font-weight:700; }
+.reg-bar-bg { height:3px; background:var(--bg-elevated); border-radius:2px; overflow:hidden; margin-bottom:4px; }
+.reg-bar-fill { height:100%; border-radius:2px; transition:width .9s cubic-bezier(.16,1,.3,1); width:0; }
+.reg-tag { font-family:var(--font-mono); font-size:8px; color:var(--text-muted); letter-spacing:.5px; }
+
+/* ── REGION INFO BOX ── */
+.ibox { background:var(--bg-card); border:1px solid var(--border-light); border-radius:7px; padding:14px; min-height:90px; transition:all .25s; }
+.ibox.lit { border-color:rgba(0,212,255,.2); background:rgba(0,168,181,.04); }
+.ibox-rname { font-family:var(--font-data); font-size:12px; font-weight:700; margin-bottom:8px; }
+.ibox-row { margin-bottom:8px; }
+.ibox-lbl { font-family:var(--font-mono); font-size:8px; letter-spacing:1.5px; color:var(--text-muted); margin-bottom:3px; text-transform:uppercase; }
+.ibox-txt { font-size:11px; color:var(--text-secondary); line-height:1.6; }
+.ibox-ph { font-family:var(--font-mono); font-size:10px; color:var(--text-dim); text-align:center; padding:14px 0; }
+
+/* ── HEAT INTENSITY SLIDER ── */
+.heat-ctrl { display:flex; align-items:center; gap:10px; margin-top:10px; }
+.heat-lbl { font-family:var(--font-mono); font-size:9px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+.heat-slider { flex:1; -webkit-appearance:none; appearance:none; height:3px; border-radius:2px; background:linear-gradient(to right,var(--accent-teal),var(--accent-cyan)); outline:none; cursor:pointer; }
+.heat-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:12px; height:12px; border-radius:50%; background:var(--accent-cyan); border:2px solid var(--bg-primary); cursor:pointer; }
+.heat-val { font-family:var(--font-data); font-size:11px; color:var(--accent-cyan); min-width:28px; text-align:right; }
+
+/* ── EMPTY STATE ── */
+.empty { display:flex; flex-direction:column; align-items:center; padding:20px 12px; text-align:center; }
+.empty-ico { font-size:26px; margin-bottom:8px; opacity:.25; }
+.empty-txt { font-family:var(--font-mono); font-size:10px; color:var(--text-dim); line-height:1.7; }
+
+/* ── CENTER PANEL ── */
+.center { background:var(--bg-secondary); display:flex; flex-direction:column; position:relative; overflow:hidden; }
+.canvas-container { flex:1; position:relative; min-height:55%; display:flex; flex-direction:column; }
+.center-details { flex:1; overflow-y:auto; border-top:1px solid var(--border); }
+.center-details::-webkit-scrollbar { width:3px; }
+.center-details::-webkit-scrollbar-thumb { background:var(--border-light); border-radius:2px; }
+.clinical-explanation { padding-top:16px; }
+
+/* ── CLASSIFICATION REASONING ── */
+.class-reasoning { margin-top:12px; }
+.cr-container { max-height:260px; overflow-y:auto; padding-right:4px; }
+.cr-container::-webkit-scrollbar { width:3px; }
+.cr-container::-webkit-scrollbar-thumb { background:var(--border-light); border-radius:2px; }
+.cr-header { margin-bottom:10px; }
+.cr-pred { font-family:var(--font-data); font-size:14px; font-weight:700; margin-bottom:2px; }
+.cr-pred-conf { font-family:var(--font-mono); font-size:10px; color:var(--accent-green); }
+.cr-section { margin-bottom:14px; }
+.cr-section:last-child { margin-bottom:0; }
+.cr-section-title { font-family:var(--font-mono); font-size:8px; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.cr-divider { flex:1; height:1px; background:var(--border); }
+.cr-item { display:flex; gap:8px; margin-bottom:6px; font-size:11px; color:var(--text-secondary); line-height:1.6; }
+.cr-bullet { flex-shrink:0; margin-top:3px; font-size:6px; }
+.cr-na { font-family:var(--font-mono); font-size:10px; color:var(--text-dim); font-style:italic; padding:6px 0; }
+.ctoolbar { height:42px; border-bottom:1px solid var(--border); padding:0 18px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.ctoolbar-title { font-family:var(--font-mono); font-size:10px; letter-spacing:2px; color:var(--text-muted); text-transform:uppercase; }
+.ctrls { display:flex; gap:6px; }
+.cpill { background:var(--bg-card); border:1px solid var(--border); border-radius:4px; padding:4px 9px; font-family:var(--font-mono); font-size:9px; color:var(--text-muted); cursor:pointer; transition:all .15s; letter-spacing:.5px; }
+.cpill:hover { border-color:var(--accent-cyan); color:var(--accent-cyan); }
+.cpill.on { background:rgba(0,212,255,.08); border-color:var(--accent-cyan); color:var(--accent-cyan); }
+#brain-canvas { flex:1; display:block; cursor:grab; }
+#brain-canvas:active { cursor:grabbing; }
+.c-overlay { position:absolute; bottom:18px; left:18px; right:18px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; }
+.legend-lbl { font-family:var(--font-mono); font-size:8px; color:var(--text-muted); letter-spacing:1px; margin-bottom:4px; }
+.legend-bar { width:110px; height:5px; background:linear-gradient(to right,#00D4FF,#FFD700,#FF8C00,#FF3B5C); border-radius:3px; margin-bottom:3px; }
+.legend-range { display:flex; justify-content:space-between; width:110px; font-family:var(--font-mono); font-size:8px; color:var(--text-dim); }
+.rotate-hint { font-family:var(--font-mono); font-size:9px; color:var(--text-dim); }
+
+
+
+
+
+/* ── LIGHTBOX ── */
+.lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:200; display:none; align-items:center; justify-content:center; backdrop-filter:blur(6px); cursor:zoom-out; }
+.lightbox.on { display:flex; }
+.lightbox img { max-width:80vw; max-height:80vh; border-radius:8px; border:1px solid var(--border-light); }
+
+/* ── RIGHT PANEL ── */
+.rp-header { background:linear-gradient(180deg,rgba(0,168,181,.07) 0%,transparent 100%); padding:14px 16px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.rp-title { font-family:var(--font-data); font-size:10px; letter-spacing:2px; color:var(--accent-teal); text-transform:uppercase; margin-bottom:3px; }
+.rp-sub { font-size:11px; color:var(--text-muted); }
+.block { padding:14px 16px; border-bottom:1px solid var(--border); }
+.btitle { font-family:var(--font-mono); font-size:9px; letter-spacing:2px; color:var(--accent-teal); text-transform:uppercase; margin-bottom:10px; display:flex; align-items:center; gap:7px; }
+.bicon { width:17px; height:17px; background:rgba(0,168,181,.12); border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:9px; }
+
+/* ── EXPLAINABILITY BLOCK ── */
+.exp-rows { display:flex; flex-direction:column; gap:10px; }
+.exp-k { font-family:var(--font-mono); font-size:8px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:3px; }
+.exp-v { font-size:11px; color:var(--text-secondary); line-height:1.5; }
+.exp-v strong { color:var(--text-primary); }
+.conf-wrap { display:flex; align-items:center; gap:8px; margin-top:3px; }
+.conf-bar { flex:1; height:4px; background:var(--bg-elevated); border-radius:2px; overflow:hidden; }
+.conf-fill { height:100%; background:linear-gradient(90deg,var(--accent-teal),var(--accent-cyan)); border-radius:2px; transition:width 1s cubic-bezier(.16,1,.3,1); width:0; }
+.conf-num { font-family:var(--font-data); font-size:11px; color:var(--accent-cyan); min-width:38px; text-align:right; }
+
+/* ── CONFIDENCE RELIABILITY GRAPH ── */
+.conf-graph { margin-top:12px; }
+.cgraph-title { font-family:var(--font-mono); font-size:8px; color:var(--text-muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+.cgraph-bars { display:flex; flex-direction:column; gap:5px; }
+
+/* ── PROB ROWS ── */
+.prob-rows { display:flex; flex-direction:column; gap:7px; margin-top:10px; }
+.prob-hd { display:flex; justify-content:space-between; margin-bottom:3px; }
+.prob-name { font-family:var(--font-mono); font-size:9px; color:var(--text-secondary); }
+.prob-val { font-family:var(--font-data); font-size:9px; color:var(--text-muted); }
+.prob-bar { height:3px; background:var(--bg-elevated); border-radius:2px; overflow:hidden; }
+.prob-fill-r { height:100%; border-radius:2px; transition:width .8s ease; width:0; }
+
+
+
+/* ── NARRATIVE ── */
+.narrative { background:var(--bg-card); border:1px solid var(--border-light); border-left:3px solid var(--accent-teal); border-radius:5px; padding:12px 14px 12px 4px; font-size:11px; color:var(--text-secondary); line-height:1.7; display:none; margin-top:8px; }
+.narrative.on { display:block; }
+
+/* ── RECOMMENDED STEPS ── */
+.steps { display:flex; flex-direction:column; gap:6px; }
+.step { display:flex; gap:9px; align-items:flex-start; background:var(--bg-card); border:1px solid var(--border); border-radius:5px; padding:9px 11px; transition:border-color .15s; }
+.step:hover { border-color:var(--border-light); }
+.step-ico { width:20px; height:20px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0; margin-top:1px; }
+.step-ico.urg { background:rgba(255,64,96,.12); color:var(--accent-red); }
+.step-ico.std { background:rgba(0,212,255,.08); color:var(--accent-cyan); }
+.step-ico.lif { background:rgba(0,229,160,.08); color:var(--accent-green); }
+.step-ico.fol { background:rgba(255,184,0,.08); color:var(--accent-amber); }
+.step-title { font-size:11px; font-weight:600; color:var(--text-primary); margin-bottom:2px; }
+.step-desc { font-size:10px; color:var(--text-muted); line-height:1.5; }
+.badge { font-family:var(--font-mono); font-size:8px; padding:1px 5px; border-radius:2px; margin-left:5px; vertical-align:middle; }
+.badge.urg { background:rgba(255,64,96,.12); color:var(--accent-red); }
+.badge.rec { background:rgba(0,212,255,.08); color:var(--accent-cyan); }
+
+/* ── DISCLAIMER ── */
+.disclaimer { padding:12px 16px; background:rgba(255,184,0,.02); border-top:1px solid rgba(255,184,0,.12); }
+.dis-hd { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+.dis-ico { width:13px; height:13px; border-radius:50%; background:var(--accent-amber); color:var(--bg-primary); font-size:8px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.dis-title { font-family:var(--font-mono); font-size:8px; letter-spacing:1.5px; color:var(--accent-amber); text-transform:uppercase; }
+.dis-text { font-size:10px; color:var(--text-muted); line-height:1.6; }
+
+/* ── HEADER DISCLAIMER ── */
+.disclaimer-hd { display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:8px; color:var(--text-muted); max-width:280px; line-height:1.4; margin-left:12px; }
+.dis-ico { width:13px; height:13px; border-radius:50%; background:var(--accent-amber); color:var(--bg-primary); font-size:8px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+/* ── BACK BUTTON ── */
+.back-btn { background:var(--bg-card); border:1px solid var(--border); border-radius:4px; padding:4px 10px; font-family:var(--font-mono); font-size:9px; color:var(--text-secondary); cursor:pointer; transition:all .15s; white-space:nowrap; margin-right:12px; }
+.back-btn:hover { border-color:var(--accent-cyan); color:var(--accent-cyan); }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;">
+    <button class="back-btn" onclick="goBack()">&#8592; Back</button>
+    <div class="hd"></div>
+    <div class="logo">
+      <div class="logo-mark">&#9762;</div>
+      <div>
+        <div class="logo-name">NEUROSCAN AI</div>
+        <div class="logo-sub">CLINICAL WORKSTATION v2.0</div>
+      </div>
+    </div>
+    <div class="hd"></div>
+    <div class="sys-status">
+      <div class="dot-live"></div>
+      MODEL ONLINE &bull; EfficientNet-B0 + CBAM
+    </div>
+    <div class="hd"></div>
+    <div class="disclaimer-hd">
+      <div class="dis-ico">!</div>
+      <span>For research and educational purposes only. Does not constitute a clinical diagnosis.</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="res-tag">FOR RESEARCH USE ONLY</div>
+    <div class="hdr-session">
+      <div id="session-date">SESSION: --</div>
+      <div>GRAD-CAM XAI ENABLED</div>
+    </div>
+  </div>
+</header>
+
+<div class="root">
+
+  <!-- ═══════════════ LEFT PANEL ═══════════════ -->
+  <div class="panel">
+
+
+
+    <!-- Region Activation -->
+    <div class="psec" style="flex:1;overflow-y:auto;">
+      <div class="slabel">REGION-WISE GRAD-CAM ACTIVATION</div>
+      <div class="empty" id="reg-empty">
+        <div class="empty-ico">&#129504;</div>
+        <div class="empty-txt">Upload an MRI scan<br>to activate region analysis</div>
+      </div>
+      <div class="region-list" id="region-list" style="display:none;"></div>
+    </div>
+
+    <!-- Heat Intensity Control -->
+    <div class="psec" id="heat-ctrl-wrap" style="display:none;">
+      <div class="slabel">HEATMAP INTENSITY CONTROL</div>
+      <div class="heat-ctrl">
+        <span class="heat-lbl">INTENSITY</span>
+        <input type="range" class="heat-slider" id="heat-slider" min="0" max="100" value="72" oninput="onHeatSlider(this.value)">
+        <span class="heat-val" id="heat-val">72%</span>
+      </div>
+    </div>
+
+    <!-- Region Info -->
+    <div class="psec">
+      <div class="slabel">REGION EXPLAINABILITY — CLICK TO INSPECT</div>
+      <div class="ibox" id="ibox">
+        <div class="ibox-ph">Select a region above<br>to view clinical details</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ CENTER ═══════════════ -->
+  <div class="center">
+    <div class="ctoolbar">
+      <div class="ctoolbar-title">3D NEURAL ATLAS &mdash; GRAD-CAM XAI</div>
+      <div class="ctrls">
+        <div class="cpill on" id="cp-heat" onclick="toggleHeat(this)">HEATMAP ON</div>
+        <div class="cpill" id="cp-wire" onclick="toggleWire(this)">WIREFRAME</div>
+        <div class="cpill" onclick="resetCam()">RESET VIEW</div>
+      </div>
+    </div>
+
+    <div class="canvas-container">
+      <canvas id="brain-canvas"></canvas>
+
+      <div class="c-overlay">
+        <div>
+          <div class="legend-lbl">GRAD-CAM ACTIVATION INTENSITY</div>
+          <div class="legend-bar"></div>
+          <div class="legend-range"><span>LOW</span><span>HIGH</span></div>
+        </div>
+        <div class="rotate-hint">Drag to rotate &bull; Scroll to zoom &bull; Click region for details</div>
+      </div>
+
+
+    </div>
+
+    <div class="center-details">
+    <!-- Clinical Explanation (technical) -->
+    <div class="block clinical-explanation">
+      <div class="btitle"><div class="bicon">&#128196;</div>Clinical Explanation</div>
+      <div class="empty" id="narr-empty" style="padding:10px 0;"><div class="empty-txt">Awaiting analysis...</div></div>
+      <div class="narrative" id="narrative"></div>
+    </div>
+
+    <!-- Classification Reasoning -->
+    <div class="block class-reasoning">
+      <div class="btitle"><div class="bicon">&#9878;</div>Classification Reasoning</div>
+      <div class="empty" id="cr-empty" style="padding:10px 0;"><div class="empty-txt">Awaiting analysis...</div></div>
+      <div class="cr-container" id="cr-container" style="display:none;">
+        <div class="cr-header">
+          <div class="cr-pred" id="cr-pred">--</div>
+          <div class="cr-pred-conf" id="cr-pred-conf">--</div>
+        </div>
+        <div id="cr-body"></div>
+      </div>
+    </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════ RIGHT PANEL ═══════════════ -->
+  <div class="panel right" style="display:flex;flex-direction:column;">
+
+    <div class="rp-header">
+      <div class="rp-title">Clinical Analysis &amp; Explainability</div>
+      <div class="rp-sub">Model reasoning &amp; recommended actions</div>
+    </div>
+
+    <!-- Model Explainability -->
+    <div class="block">
+      <div class="btitle"><div class="bicon">&#128202;</div>Model Explainability</div>
+      <div class="empty" id="exp-empty" style="padding:10px 0;"><div class="empty-txt">Awaiting analysis...</div></div>
+      <div id="exp-content" style="display:none;">
+        <div class="exp-rows">
+          <div>
+            <div class="exp-k">PRIMARY ACTIVATED REGIONS</div>
+            <div class="exp-v" id="exp-regions">-</div>
+          </div>
+          <div>
+            <div class="exp-k">PATTERN DETECTED</div>
+            <div class="exp-v" id="exp-pattern">-</div>
+          </div>
+          <div>
+            <div class="exp-k">CONFIDENCE RELIABILITY</div>
+            <div class="conf-wrap">
+              <div class="conf-bar"><div class="conf-fill" id="conf-fill"></div></div>
+              <div class="conf-num" id="conf-num">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confidence Reliability Graph: all 4 class probs -->
+        <div class="conf-graph">
+          <div class="cgraph-title">CLASS PROBABILITY DISTRIBUTION</div>
+          <div class="prob-rows" id="prob-rows"></div>
+        </div>
+
+
+      </div>
+    </div>
+
+
+
+    <!-- Recommended Actions -->
+    <div class="block" style="flex:1;overflow-y:auto;">
+      <div class="btitle"><div class="bicon">&#9881;</div>Step-by-Step Recommended Actions</div>
+      <div class="empty" id="steps-empty" style="padding:10px 0;"><div class="empty-txt">Awaiting analysis...</div></div>
+      <div class="steps" id="steps-list" style="display:none;"></div>
+    </div>
+
+
+
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="Enlarged view">
+</div>
+
+<script>
+// ══════════ STATIC DATA ══════════
+const RINFO = {
+  hippocampus:      { name:'Hippocampus',       tag:'MEMORY FORMATION',   color:'#FF3B5C',
+    fn:'Critical for forming new memories, spatial navigation, and learning.',
+    ad:'Earliest and most severely affected region in AD. Volume loss leads to episodic memory deficits and disorientation.' },
+  entorhinal_cortex:{ name:'Entorhinal Cortex', tag:'MEMORY GATEWAY',     color:'#FF7C45',
+    fn:'Primary gateway for information entering and leaving the hippocampus.',
+    ad:'Shows earliest tau pathology in AD. Disruption causes memory encoding failure before other symptoms emerge.' },
+  temporal_lobe:    { name:'Temporal Lobe',     tag:'LANGUAGE & MEMORY',  color:'#FFB800',
+    fn:'Processes language comprehension, object recognition, and long-term memory.',
+    ad:'Significant atrophy leads to language difficulties and loss of semantic memory.' },
+  parietal_lobe:    { name:'Parietal Lobe',     tag:'SPATIAL PROCESSING', color:'#00D4FF',
+    fn:'Integrates sensory information for spatial awareness and visuospatial processing.',
+    ad:'Affected in moderate-to-late stages causing apraxia, spatial disorientation, and daily task loss.' },
+  frontal_lobe:     { name:'Frontal Lobe',      tag:'EXECUTIVE FUNCTION', color:'#A78BFA',
+    fn:'Governs executive function, decision-making, personality, and working memory.',
+    ad:'Later-stage involvement causes personality changes, poor judgment, and planning loss.' },
+  cingulate_cortex: { name:'Cingulate Cortex',  tag:'ATTENTION & EMOTION',color:'#00E5A0',
+    fn:'Mediates emotional regulation, cognitive control, and motivational salience.',
+    ad:'Disruption causes apathy and impaired attention. Posterior cingulate shows early PET hypometabolism.' }
+};
+
+const PATTERNS = {
+  non:      'No significant pathological activation. Brain structures appear within normal limits for patient age. Amyloid plaque burden: Indeterminate.',
+  vmild:    'Early-stage medial temporal lobe atrophy with hippocampal volume reduction. Consistent with CDR 0.5. Entorhinal cortex tau pathology probable.',
+  mild:     'Moderate bilateral hippocampal atrophy with cortical thinning extending to the temporal-parietal junction. CDR 1. Cholinergic deficit likely.',
+  moderate: 'Severe diffuse cortical atrophy with prominent ventricular enlargement. CDR 2–3. Widespread synaptic loss and neuroinflammation expected.'
+};
+
+const STEPS = {
+  non: [
+    { t:'lif', ico:'&#9889;',  title:'Cognitive Wellness Protocol',   desc:'Maintain mental stimulation, balanced nutrition, regular aerobic exercise (150 min/week), and healthy sleep hygiene.' },
+    { t:'fol', ico:'&#128197;',title:'Baseline MRI in 24–36 Months',  desc:'Schedule comparative MRI for longitudinal hippocampal volume tracking.' }
+  ],
+  vmild: [
+    { t:'urg', ico:'&#128203;',title:'Neurology Referral',              desc:'Prompt referral to neurologist or memory specialist. Consider amyloid PET or CSF biomarker panel.',                  badge:'URGENT' },
+    { t:'std', ico:'&#129504;',title:'Cognitive Battery (MMSE / MoCA)', desc:'Administer full MMSE and MoCA. Establish formal CDR rating. Document baseline.',                                  badge:'RECOMMENDED' },
+    { t:'lif', ico:'&#129395;',title:'Lifestyle Interventions',         desc:'Mediterranean diet adherence, aerobic exercise (150 min/week), sleep optimization, cognitive reserve building.' },
+    { t:'fol', ico:'&#128197;',title:'Follow-up MRI + Volumetry 12mo', desc:'Quantitative hippocampal volumetry. Consider FDG-PET if biomarkers inconclusive.' }
+  ],
+  mild: [
+    { t:'urg', ico:'&#128203;',title:'Urgent Neurology Referral',                   desc:'Discuss cholinesterase inhibitors (donepezil, rivastigmine, galantamine). Evaluate BPSD management.',          badge:'URGENT' },
+    { t:'std', ico:'&#129504;',title:'Comprehensive Neuropsychological Evaluation',  desc:'Full battery including MMSE, MoCA, CDR, NPI. Formal care planning and advance directive discussion.' },
+    { t:'std', ico:'&#128100;',title:'Caregiver & Social Services Engagement',       desc:'Assess ADL impairment. Engage caregiver support networks and occupational therapy.' },
+    { t:'fol', ico:'&#128197;',title:'Structural MRI + CSF Panel 6–12mo',            desc:'Monitor hippocampal atrophy rate. CSF Aβ42/tau ratio and phospho-tau recommended if not yet obtained.' }
+  ],
+  moderate: [
+    { t:'urg', ico:'&#128203;',title:'Emergency Neurology Referral',  desc:'Review current pharmacological management. Evaluate clinical trial eligibility. Memantine combination therapy.',      badge:'URGENT' },
+    { t:'urg', ico:'&#128100;',title:'Full-Time Care Planning',        desc:'Assess safety risk (wandering, falls). Initiate memory care placement evaluation. Palliative care discussion.',       badge:'URGENT' },
+    { t:'std', ico:'&#129504;',title:'Neuropsychiatric Assessment',    desc:'Quantify BPSD using NPI-Q. Address agitation, psychosis, sundowning with targeted pharmacotherapy.' },
+    { t:'fol', ico:'&#128197;',title:'Monitoring Every 6 Months',     desc:'Longitudinal atrophy tracking. Adjust pharmacotherapy and caregiver support plan accordingly.' }
+  ]
+};
+
+const REASONING = {
+  non: {
+    title:'Non-Demented',
+    whyThis:[
+      'No significant pathological activation detected across any brain region',
+      'Hippocampal and entorhinal cortex volumes within normal range',
+      'Grad-CAM activation distributed evenly with no focal hotspots'
+    ],
+    whyNotBelow:null,
+    whyNotAbove:[
+      'Hippocampal activation below the 15% threshold for Very Mild classification',
+      'No medial temporal lobe atrophy signature detected',
+      'Amyloid plaque burden: Indeterminate — below detection threshold'
+    ]
+  },
+  vmild: {
+    title:'Very Mild AD',
+    whyThis:[
+      'Early hippocampal volume reduction detected (CDR 0.5 equivalent)',
+      'Entorhinal cortex shows initial tau pathology signature',
+      'Memory encoding regions show localized activation above baseline'
+    ],
+    whyNotBelow:[
+      'Hippocampal activation exceeds 15% — above Non-Demented threshold',
+      'Entorhinal cortex co-activation with hippocampus indicates early pathology',
+      'CDR 0.5 cognitive pattern consistent with detected changes'
+    ],
+    whyNotAbove:[
+      'Cortical thinning confined to medial temporal regions only',
+      'No parietal or frontal lobe involvement detected',
+      'Symptoms limited to memory — no language or executive deficits indicated'
+    ]
+  },
+  mild: {
+    title:'Mild AD',
+    whyThis:[
+      'Moderate bilateral hippocampal atrophy with cortical thinning',
+      'Temporal-parietal junction activation indicates spreading pathology',
+      'CDR 1 cognitive profile — both memory and daily function affected'
+    ],
+    whyNotBelow:[
+      'Temporal-parietal junction activation exceeds Very Mild threshold',
+      'Cortical thinning extends beyond medial temporal lobe',
+      'Multi-region activation pattern inconsistent with CDR 0.5 profile'
+    ],
+    whyNotAbove:[
+      'Frontal lobe activation still below Moderate threshold',
+      'No significant ventricular enlargement detected',
+      'Executive function regions partially spared — consistent with Mild stage'
+    ]
+  },
+  moderate: {
+    title:'Moderate AD',
+    whyThis:[
+      'Severe diffuse cortical atrophy across multiple lobes',
+      'Widespread synaptic loss pattern — significant ventricular enlargement',
+      'Frontal lobe activation indicates executive function compromise (CDR 2–3)'
+    ],
+    whyNotBelow:[
+      'Frontal lobe activation exceeds Mild threshold — executive decline confirmed',
+      'Multi-lobe atrophy pattern exceeds regional involvement of Mild stage',
+      'Activation intensity across all regions exceeds Mild upper bounds'
+    ],
+    whyNotAbove:null
+  }
+};
+
+// ══════════ THREE.JS BRAIN ══════════
+const cv = document.getElementById('brain-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas:cv, antialias:true, alpha:true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setClearColor(0,0);
+const scene = new THREE.Scene();
+const cam3d = new THREE.PerspectiveCamera(45,1,0.1,1000);
+cam3d.position.set(0,0,4.6);
+scene.add(new THREE.AmbientLight(0x112233,2.2));
+const dl1=new THREE.DirectionalLight(0x00D4FF,1.6); dl1.position.set(5,5,5); scene.add(dl1);
+const dl2=new THREE.DirectionalLight(0x004488,0.9); dl2.position.set(-5,-3,-5); scene.add(dl2);
+const bg=new THREE.Group(); scene.add(bg);
+
+function mkLobe(rx,ry,rz,px,py,pz,c){
+  const g=new THREE.SphereGeometry(1,32,32);
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const n=0.07*(Math.sin(x*5)*Math.cos(y*4)+Math.sin(z*6));
+    p.setXYZ(i,x+n,y+n*.7,z+n*.8);
+  }
+  p.needsUpdate=true; g.computeVertexNormals(); g.scale(rx,ry,rz);
+  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:c,transparent:true,opacity:.55,shininess:60,specular:new THREE.Color(0x224455)}));
+  m.position.set(px,py,pz); return m;
+}
+const LH=mkLobe(.86,.76,1,-.5,0,0,0x0A3055);
+const RH=mkLobe(.86,.76,1,.5,0,0,0x0A3055);
+const CB=mkLobe(.6,.4,.5,0,-.8,-.6,0x072535);
+const BS=mkLobe(.2,.5,.2,0,-1.1,-.2,0x082030);
+bg.add(LH,RH,CB,BS);
+
+const wg=new THREE.SphereGeometry(1.09,20,20); wg.scale(.86,.76,1);
+const wm=new THREE.MeshBasicMaterial({color:0x0D2D45,wireframe:true,transparent:true,opacity:.14});
+const wL=new THREE.Mesh(wg,wm); wL.position.set(-.5,0,0);
+const wR=new THREE.Mesh(wg.clone(),wm.clone()); wR.position.set(.5,0,0);
+bg.add(wL,wR);
+
+const HPOS={
+  hippocampus:      [[-.42,-.26,.22],[.42,-.26,.22]],
+  entorhinal_cortex:[[-.54,-.36,.5],[.54,-.36,.5]],
+  temporal_lobe:    [[-.86,-.16,.1],[.86,-.16,.1]],
+  parietal_lobe:    [[-.5,.5,-.2],[.5,.5,-.2]],
+  frontal_lobe:     [[-.42,.32,.8],[.42,.32,.8]],
+  cingulate_cortex: [[-.16,.36,.12],[.16,.36,.12]]
+};
+const HS={};
+Object.entries(HPOS).forEach(([k,pts])=>{
+  const col=new THREE.Color(RINFO[k]?.color||'#00D4FF');
+  const geo=new THREE.SphereGeometry(.09,16,16);
+  const mA=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0});
+  const mB=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0});
+  const mA_=new THREE.Mesh(geo,mA); mA_.position.set(...pts[0]);
+  const mB_=new THREE.Mesh(geo.clone(),mB); mB_.position.set(...pts[1]);
+  bg.add(mA_,mB_);
+  HS[k]={meshes:[mA_,mB_],mats:[mA,mB]};
+});
+
+let drag=false,pX=0,pY=0,rX=0,rY=0,tX=0,tY=0;
+cv.addEventListener('mousedown',e=>{drag=true;pX=e.clientX;pY=e.clientY;});
+window.addEventListener('mouseup',()=>drag=false);
+cv.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  tY+=(e.clientX-pX)*.008; tX+=(e.clientY-pY)*.008;
+  tX=Math.max(-.85,Math.min(.85,tX));
+  pX=e.clientX; pY=e.clientY;
+});
+cv.addEventListener('wheel',e=>{cam3d.position.z=Math.max(2.5,Math.min(8,cam3d.position.z+e.deltaY*.005));});
+
+function resizeBrain(){
+  const par=cv.parentElement;
+  const w=par.clientWidth, h=Math.max(180,par.clientHeight-42);
+  renderer.setSize(w,h); cam3d.aspect=w/h; cam3d.updateProjectionMatrix();
+}
+window.addEventListener('resize',resizeBrain);
+setTimeout(resizeBrain,80);
+(function loop(){ requestAnimationFrame(loop); rX+=(tX-rX)*.1; rY+=(tY-rY)*.1; bg.rotation.x=rX; bg.rotation.y=rY+Date.now()*.0003; renderer.render(scene,cam3d); })();
+
+// ══════════ STATE ══════════
+let heatOn=true, wireOn=false, curStage=null, _regionData=null, _heatIntensity=0.72;
+
+// ══════════ AUTO-LOAD FROM FRONTEND (localStorage) ══════════
+(function autoLoadFromFrontend() {
+  try {
+    const raw = localStorage.getItem('neuroscan_clinical_data');
+    if (!raw) return;
+    const ts  = parseInt(localStorage.getItem('neuroscan_clinical_ts') || '0', 10);
+    // Reject stale data older than 2 hours
+    if (Date.now() - ts > 7200000) { localStorage.removeItem('neuroscan_clinical_data'); return; }
+    const d = JSON.parse(raw);
+    if (!d || !d.prediction) return;
+
+    // Show patient badge in header
+    if (d.user_name) {
+      const badge = document.createElement('div');
+      badge.style.cssText = 'background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.2);color:var(--accent-cyan);font-family:var(--font-mono);font-size:9px;padding:3px 10px;border-radius:3px;letter-spacing:1px;';
+      badge.textContent = 'PATIENT: ' + d.user_name.toUpperCase();
+      document.querySelector('.hdr-right').insertBefore(badge, document.querySelector('.res-tag'));
+    }
+
+    const origUrl = d._original_data_url || (d.original_b64 ? 'data:image/png;base64,' + d.original_b64 : null);
+
+    // Override gradcam images using data URLs if available
+    const gcUrl   = d._gradcam_data_url  || (d.gradcam_b64  ? 'data:image/png;base64,' + d.gradcam_b64  : null);
+    if (origUrl) d.original_b64 = null; // use URL version set below
+    if (gcUrl)   d.gradcam_b64  = null;
+
+    // Render after brief delay for 3D brain to initialize
+    setTimeout(() => {
+      render(d);
+      setTimeout(resizeBrain, 100);
+    }, 400);
+
+  } catch(e) {
+    console.warn('NeuroScan: Failed to auto-load clinical data:', e);
+  }
+})();
+
+// ══════════ RENDER RESULTS ══════════
+function render(d){
+  curStage=d.stage_key;
+
+  // Region list
+  _regionData=d.affected_regions;
+  const sorted=Object.entries(d.affected_regions).filter(([k])=>RINFO[k]).sort(([,a],[,b])=>b-a);
+  document.getElementById('reg-empty').style.display='none';
+  const rl=document.getElementById('region-list');
+  rl.style.display='flex'; rl.innerHTML='';
+  sorted.forEach(([key,pct])=>{
+    const info=RINFO[key];
+    const el=document.createElement('div');
+    el.className='reg'; el.style.setProperty('--rc', curStage==='non' ? '#00E5A0' : info.color); el.setAttribute('data-key',key);
+    const regCol=curStage==='non' ? '#00E5A0' : info.color;
+    el.innerHTML=`<div class="reg-head"><div class="reg-name">${info.name}</div><div class="reg-pct" style="color:${regCol}">${pct}%</div></div><div class="reg-bar-bg"><div class="reg-bar-fill" style="background:${regCol}" data-w="${pct}"></div></div><div class="reg-tag">${info.tag}</div>`;
+    el.addEventListener('click',()=>selReg(key));
+    rl.appendChild(el);
+  });
+  setTimeout(()=>rl.querySelectorAll('.reg-bar-fill').forEach(b=>b.style.width=b.getAttribute('data-w')+'%'),60);
+
+  // Heat controls
+  document.getElementById('heat-ctrl-wrap').style.display='block';
+
+  update3D(d.affected_regions);
+
+  // Right panel — explainability
+  document.getElementById('exp-empty').style.display='none';
+  document.getElementById('exp-content').style.display='block';
+  const top3=sorted.slice(0,3).map(([k])=>RINFO[k].name).join(', ');
+  document.getElementById('exp-regions').innerHTML='<strong>'+top3+'</strong>';
+  document.getElementById('exp-pattern').textContent=PATTERNS[d.stage_key]||d.stage_msg;
+  const cp=(d.confidence*100).toFixed(1);
+  document.getElementById('conf-fill').style.width=cp+'%';
+  document.getElementById('conf-num').textContent=cp+'%';
+
+  // Class probability distribution
+  const pr=document.getElementById('prob-rows'); pr.innerHTML='';
+  [
+    {key:'Non_Demented',       label:'Non-Demented',  color:'#00E5A0'},
+    {key:'Very_Mild_Demented', label:'Very Mild AD',   color:'#FFD700'},
+    {key:'Mild_Demented',      label:'Mild AD',        color:'#FF8C00'},
+    {key:'Moderate_Demented',  label:'Moderate AD',    color:'#FF3B5C'}
+  ].forEach(p=>{
+    const val=((d.class_probabilities[p.key]||0)*100).toFixed(1);
+    const isPred=d.prediction===p.key;
+    const row=document.createElement('div');
+    row.innerHTML=`<div class="prob-hd"><div class="prob-name" style="${isPred?'color:'+p.color:''}">▸ ${p.label}${isPred?' ← PREDICTED':''}</div><div class="prob-val">${val}%</div></div><div class="prob-bar"><div class="prob-fill-r" style="background:${p.color};opacity:${isPred?1:.4}" data-w="${val}"></div></div>`;
+    pr.appendChild(row);
+  });
+  setTimeout(()=>pr.querySelectorAll('.prob-fill-r').forEach(b=>b.style.width=b.getAttribute('data-w')+'%'),60);
+
+
+
+  // Clinical narrative (technical)
+  document.getElementById('narr-empty').style.display='none';
+  const narr=document.getElementById('narrative');
+  narr.textContent=d.explanation; narr.classList.add('on');
+
+  // Classification reasoning
+  document.getElementById('cr-empty').style.display='none';
+  const crCont=document.getElementById('cr-container'); crCont.style.display='block';
+  const rData=REASONING[d.stage_key]||REASONING.vmild;
+  document.getElementById('cr-pred').textContent=rData.title;
+  document.getElementById('cr-pred-conf').textContent=(d.confidence*100).toFixed(1)+'% confidence';
+  const crBody=document.getElementById('cr-body'); crBody.innerHTML='';
+  function makeSection(title,items,color){
+    if(!items||!items.length)return'';
+    let h=`<div class="cr-section"><div class="cr-section-title" style="color:${color}">${title}<span class="cr-divider"></span></div>`;
+    items.forEach(i=>{h+=`<div class="cr-item"><span class="cr-bullet" style="color:${color}">&#9679;</span><span>${i}</span></div>`;});
+    return h+'</div>';
+  }
+  crBody.innerHTML=makeSection('WHY THIS CLASS',rData.whyThis,'var(--accent-cyan)')
+    +makeSection('WHY NOT LESS SEVERE',rData.whyNotBelow,'var(--accent-green)')
+    +makeSection('WHY NOT MORE SEVERE',rData.whyNotAbove,'var(--accent-amber)');
+
+  // Recommended steps
+  document.getElementById('steps-empty').style.display='none';
+  const sl=document.getElementById('steps-list'); sl.style.display='flex'; sl.innerHTML='';
+  (STEPS[d.stage_key]||STEPS.vmild).forEach(s=>{
+    const b=s.badge?`<span class="badge ${s.t==='urg'?'urg':'rec'}">${s.badge}</span>`:'' ;
+    const el=document.createElement('div'); el.className='step';
+    el.innerHTML=`<div class="step-ico ${s.t}">${s.ico}</div><div><div class="step-title">${s.title}${b}</div><div class="step-desc">${s.desc}</div></div>`;
+    sl.appendChild(el);
+  });
+
+  document.getElementById('session-date').textContent='SESSION: '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+  if(sorted.length) setTimeout(()=>selReg(sorted[0][0]),350);
+  setTimeout(resizeBrain,80);
+}
+
+function selReg(key){
+  document.querySelectorAll('.reg').forEach(el=>el.classList.toggle('active',el.getAttribute('data-key')===key));
+  const info=RINFO[key]; if(!info)return;
+  const ibox=document.getElementById('ibox'); ibox.classList.add('lit');
+  const pct=_regionData?(_regionData[key]||0):0;
+  const isNon=curStage==='non';
+  let severity,actLabel;
+  if(isNon){
+    severity='<span style="color:#00E5A0">WITHIN NORMAL LIMITS</span>';
+    actLabel='REGION EXAMINATION SCORE';
+  }else{
+    severity=pct>=55?'<span style="color:#FF4060">HIGH ACTIVATION</span>':pct>=35?'<span style="color:#FFB800">MODERATE ACTIVATION</span>':'<span style="color:#00E5A0">LOW ACTIVATION</span>';
+    actLabel='GRAD-CAM ACTIVATION SCORE';
+  }
+  ibox.innerHTML=`<div class="ibox-rname" style="color:${info.color}">${info.name} <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono)">${info.tag}</span></div><div class="ibox-row"><div class="ibox-lbl">${actLabel}</div><div class="ibox-txt">${pct}% — ${severity}</div></div><div class="ibox-row"><div class="ibox-lbl">NORMAL FUNCTION</div><div class="ibox-txt">${info.fn}</div></div><div class="ibox-row"><div class="ibox-lbl">IMPACT IN ALZHEIMER'S</div><div class="ibox-txt">${info.ad}</div></div>`;
+  Object.entries(HS).forEach(([k,h])=>{
+    const op=isNon?0.3:(k===key?0.9:((_regionData?(_regionData[k]||0):0)/100)*0.5);
+    h.mats.forEach(m=>m.opacity=op);
+  });
+}
+
+function update3D(rd){
+  Object.entries(HS).forEach(([key,h])=>{
+    const pct=rd[key]||0;
+    const isNon=curStage==='non';
+    const col=isNon?new THREE.Color('#00E5A0'):new THREE.Color(RINFO[key]?.color||'#00D4FF');
+    const op=heatOn?(isNon?0.15:(pct/100)*_heatIntensity):0;
+    h.mats.forEach(m=>{m.color=col;m.opacity=op;});
+    h.meshes.forEach(m=>{m.material.color=col;m.material.opacity=op;});
+  });
+}
+
+function onHeatSlider(val){
+  _heatIntensity=val/100;
+  document.getElementById('heat-val').textContent=val+'%';
+  if(_regionData) update3D(_regionData);
+}
+function toggleHeat(el){ heatOn=!heatOn; el.textContent=heatOn?'HEATMAP ON':'HEATMAP OFF'; el.classList.toggle('on',heatOn); if(_regionData)update3D(_regionData); }
+function toggleWire(el){ wireOn=!wireOn; el.classList.toggle('on',wireOn); wL.material.opacity=wireOn?.48:.14; wR.material.opacity=wireOn?.48:.14; [LH,RH,CB,BS].forEach(m=>m.material.opacity=wireOn?.22:.55); }
+function resetCam(){ tX=0;tY=0;cam3d.position.set(0,0,4.6); }
+
+// Lightbox
+function openLightbox(id){ const img=document.getElementById(id); if(!img.src) return; document.getElementById('lightbox-img').src=img.src; document.getElementById('lightbox').classList.add('on'); }
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('on'); }
+function goBack() {
+  // Since clinical UI opens in same tab, navigate back to index.html with results param
+  window.location.href = '/?showResults=1';
+}
+
+document.getElementById('session-date').textContent='SESSION: '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+</script>
+</body>
+</html>
