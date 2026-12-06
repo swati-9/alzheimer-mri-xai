@@ -11,7 +11,11 @@ A deep learning web application that reads a brain MRI scan, predicts the **stag
 
 The model combines a pretrained **EfficientNet-B0** with a custom **CBAM attention module**, reaching **98% test accuracy** and a **weighted F1-score of 0.97** on a held-out test set.
 
-> 🔗 **Live demo:** https://huggingface.co/spaces/kashish951/mymri
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Open_App-brightgreen?style=for-the-badge)](https://alzheimer-mri-xai.onrender.com)
+
+> 🔗 **Live website:** https://alzheimer-mri-xai.onrender.com
+>
+> ⏳ Hosted on Render's free plan. If the app has been idle, the first load can take 30 to 60 seconds to wake up, so please wait.
 
 > ⚠️ **Disclaimer:** This project is for **educational and research purposes only**. It is **not a medical device** and must not be used to diagnose, treat, or make decisions about any patient. Always consult a qualified medical professional.
 
@@ -324,6 +328,7 @@ The project is containerised, so it can run anywhere Docker runs.
 Make sure the app listens on the port the platform provides (often the `PORT` environment variable).
 
 ---
+
 
 ## ⚠️ Limitations
 
