@@ -29,4 +29,4 @@ COPY --chown=user best_model.pth              ./best_model.pth
 EXPOSE 7860
 
 # ── Launch via gunicorn (production-grade) ────────────────────────────────────
-CMD ["gunicorn", "--bind", "0.0.0.0:7860", "--workers", "1", "--timeout", "120", "app:app"]
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-7860} --workers 1 --timeout 120 app:app"]
